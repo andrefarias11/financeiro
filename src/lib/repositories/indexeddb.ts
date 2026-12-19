@@ -1,4 +1,4 @@
-import { createSeedSnapshot } from "@/lib/seed";
+import { createInitialSnapshot, isLegacyDemoSeedData } from "@/lib/seed";
 import type {
   BackupPayload,
   BudgetGoal,
@@ -73,13 +73,34 @@ export class IndexedDBFinanceRepository implements IFinanceRepository {
   async initialize(): Promise<void> {
     const db = await this.openDB();
     const checkTx = db.transaction(STORE_META, "readonly");
-    const seededRecord = (await requestToPromise(
-      checkTx.objectStore(STORE_META).get("seeded")
-    )) as { key: string; value: boolean } | undefined;
+    const metaStore = checkTx.objectStore(STORE_META);
+    const [seededRecord, cleanV2Record] = (await Promise.all([
+      requestToPromise(metaStore.get("seeded")),
+      requestToPromise(metaStore.get("cleanStartV2")),
+    ])) as [
+      { key: string; value: boolean } | undefined,
+      { key: string; value: boolean } | undefined,
+    ];
 
-    if (seededRecord?.value) return;
+    if (!seededRecord?.value) {
+      await this.replaceSnapshot(createInitialSnapshot());
+      return;
+    }
 
-    await this.replaceSnapshot(createSeedSnapshot());
+    if (!cleanV2Record?.value) {
+      const current = await this.getSnapshot();
+      if (isLegacyDemoSeedData(current.transactions)) {
+        await this.replaceSnapshot(createInitialSnapshot());
+      } else {
+        const markTx = db.transaction(STORE_META, "readwrite");
+        markTx.objectStore(STORE_META).put({
+          key: "cleanStartV2",
+          value: true,
+          updatedAt: new Date().toISOString(),
+        });
+        await transactionComplete(markTx);
+      }
+    }
   }
 
   private async replaceSnapshot(snapshot: FinanceSnapshot): Promise<void> {
@@ -101,7 +122,9 @@ export class IndexedDBFinanceRepository implements IFinanceRepository {
     for (const c of snapshot.categories) catStore.put(c);
     for (const t of snapshot.transactions) txStore.put(t);
     for (const g of snapshot.budgetGoals) goalStore.put(g);
-    metaStore.put({ key: "seeded", value: true, updatedAt: new Date().toISOString() });
+    const nowIso = new Date().toISOString();
+    metaStore.put({ key: "seeded", value: true, updatedAt: nowIso });
+    metaStore.put({ key: "cleanStartV2", value: true, updatedAt: nowIso });
 
     await transactionComplete(tx);
   }
@@ -209,9 +232,9 @@ export class IndexedDBFinanceRepository implements IFinanceRepository {
     await this.replaceSnapshot(payload.data);
   }
 
-  async resetToSeed(): Promise<FinanceSnapshot> {
-    const seed = createSeedSnapshot();
-    await this.replaceSnapshot(seed);
-    return seed;
+  async clearAllData(): Promise<FinanceSnapshot> {
+    const clean = createInitialSnapshot();
+    await this.replaceSnapshot(clean);
+    return clean;
   }
 }

@@ -17,7 +17,7 @@ import {
   validateBackupPayload,
 } from "@/lib/repositories";
 import type { IFinanceRepository } from "@/lib/repositories/types";
-import { shiftMonthKey } from "@/lib/utils";
+import { getTodayISODate, shiftMonthKey } from "@/lib/utils";
 import type {
   AdvisorReport,
   BudgetGoal,
@@ -84,7 +84,8 @@ interface FinanceContextValue {
   deleteBudgetGoal: (categoryId: string) => Promise<void>;
   exportBackupJson: () => Promise<void>;
   importBackupJson: (file: File) => Promise<void>;
-  resetDemoData: () => Promise<void>;
+  clearAllData: () => Promise<void>;
+  todayDateStr: string;
   toast: ToastState | null;
   showToast: (message: string, tone?: ToastState["tone"]) => void;
 }
@@ -92,7 +93,7 @@ interface FinanceContextValue {
 const FinanceContext = createContext<FinanceContextValue | null>(null);
 
 const DEFAULT_MONTH_KEY = "2026-12";
-const REFERENCE_DATE_STR = "2026-12-19";
+const DEFAULT_TODAY_STR = "2026-12-19";
 
 export function FinanceProvider({ children }: { children: ReactNode }) {
   const repoRef = useRef<IFinanceRepository | null>(null);
@@ -104,6 +105,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [budgetGoals, setBudgetGoals] = useState<BudgetGoal[]>([]);
   const [selectedMonth, setSelectedMonth] = useState<string>(DEFAULT_MONTH_KEY);
+  const [todayDateStr, setTodayDateStr] = useState<string>(DEFAULT_TODAY_STR);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [drawerState, setDrawerState] = useState<TransactionDrawerState>({
@@ -143,6 +145,9 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       try {
         const repo = await getFinanceRepository();
         if (!active) return;
+        const today = getTodayISODate();
+        setTodayDateStr(today);
+        setSelectedMonth(today.slice(0, 7));
         repoRef.current = repo;
         setStorageKind(repo.storageKind);
         await syncFromRepo(repo);
@@ -301,13 +306,13 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
     [ensureRepo, syncFromRepo, showToast]
   );
 
-  const resetDemoData = useCallback(async () => {
+  const clearAllData = useCallback(async () => {
     const repo = await ensureRepo();
-    await repo.resetToSeed();
+    await repo.clearAllData();
     await syncFromRepo(repo);
-    setSelectedMonth(DEFAULT_MONTH_KEY);
-    showToast("Dados de exemplo restaurados", "info");
-  }, [ensureRepo, syncFromRepo, showToast]);
+    setSelectedMonth(todayDateStr.slice(0, 7));
+    showToast("Todos os dados foram zerados", "info");
+  }, [ensureRepo, syncFromRepo, showToast, todayDateStr]);
 
   const categoryMap = useMemo(
     () => new Map(categories.map((c) => [c.id, c])),
@@ -337,7 +342,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
         previousMonthTransactions,
         categories,
         budgetGoals,
-        referenceDateStr: REFERENCE_DATE_STR,
+        referenceDateStr: todayDateStr,
       }),
     [
       selectedMonth,
@@ -345,6 +350,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       previousMonthTransactions,
       categories,
       budgetGoals,
+      todayDateStr,
     ]
   );
 
@@ -377,7 +383,8 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       deleteBudgetGoal,
       exportBackupJson,
       importBackupJson,
-      resetDemoData,
+      clearAllData,
+      todayDateStr,
       toast,
       showToast,
     }),
@@ -407,7 +414,8 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       deleteBudgetGoal,
       exportBackupJson,
       importBackupJson,
-      resetDemoData,
+      clearAllData,
+      todayDateStr,
       toast,
       showToast,
     ]

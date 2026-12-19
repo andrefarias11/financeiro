@@ -1,15 +1,15 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Download, RotateCcw, Upload, HardDrive } from "lucide-react";
+import { Download, Trash2, Upload, HardDrive } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useFinance } from "@/context/finance-context";
 
 export function BackupActions() {
-  const { exportBackupJson, importBackupJson, resetDemoData, storageKind } =
+  const { exportBackupJson, importBackupJson, clearAllData, storageKind } =
     useFinance();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [confirmReset, setConfirmReset] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -61,20 +61,20 @@ export function BackupActions() {
         onChange={(e) => void handleFileChange(e)}
       />
 
-      {!confirmReset ? (
+      {!confirmClear ? (
         <Button
           type="button"
-          variant="outline"
-          className="w-full text-muted-foreground"
-          onClick={() => setConfirmReset(true)}
+          variant="destructiveSoft"
+          className="w-full"
+          onClick={() => setConfirmClear(true)}
         >
-          <RotateCcw className="h-4 w-4" />
-          Restaurar dados de exemplo
+          <Trash2 className="h-4 w-4" />
+          Zerar todos os dados
         </Button>
       ) : (
-        <div className="flex flex-col gap-2 rounded-2xl border border-warning/30 bg-warning-soft p-3">
-          <p className="text-xs font-medium text-warning">
-            Substituir os dados atuais pelo conjunto inicial de demonstração?
+        <div className="flex flex-col gap-2 rounded-2xl border border-expense/30 bg-expense-soft p-3">
+          <p className="text-xs font-medium text-expense">
+            Apagar todos os lançamentos e limites mensais para começar do zero? As categorias padrão serão mantidas.
           </p>
           <div className="flex gap-2">
             <Button
@@ -82,7 +82,7 @@ export function BackupActions() {
               size="sm"
               variant="secondary"
               className="flex-1"
-              onClick={() => setConfirmReset(false)}
+              onClick={() => setConfirmClear(false)}
             >
               Cancelar
             </Button>
@@ -92,11 +92,11 @@ export function BackupActions() {
               variant="destructive"
               className="flex-1"
               onClick={async () => {
-                await resetDemoData();
-                setConfirmReset(false);
+                await clearAllData();
+                setConfirmClear(false);
               }}
             >
-              Confirmar
+              Zerar tudo
             </Button>
           </div>
         </div>

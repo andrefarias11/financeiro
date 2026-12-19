@@ -7,15 +7,24 @@ import { cn, formatCurrency } from "@/lib/utils";
 
 export function HealthScoreCard() {
   const { advisorReport, privacyMode } = useFinance();
-  const { score, scoreLabel, scoreBreakdown, savingsRatePct, netBalance } =
-    advisorReport;
+  const {
+    hasData,
+    score,
+    scoreLabel,
+    scoreBreakdown,
+    savingsRatePct,
+    netBalance,
+  } = advisorReport;
 
   const radius = 56;
   const circumference = 2 * Math.PI * radius;
-  const offset = circumference - (Math.max(0, Math.min(100, score)) / 100) * circumference;
+  const offset = hasData
+    ? circumference - (Math.max(0, Math.min(100, score)) / 100) * circumference
+    : circumference;
 
-  const strokeColor =
-    score >= 80
+  const strokeColor = !hasData
+    ? "var(--muted)"
+    : score >= 80
       ? "var(--income)"
       : score >= 60
         ? "var(--info)"
@@ -23,8 +32,9 @@ export function HealthScoreCard() {
           ? "var(--warning)"
           : "var(--expense)";
 
-  const badgeVariant =
-    score >= 80
+  const badgeVariant = !hasData
+    ? "default"
+    : score >= 80
       ? "income"
       : score >= 60
         ? "info"
@@ -74,26 +84,28 @@ export function HealthScoreCard() {
                 stroke="var(--muted)"
                 strokeWidth="12"
               />
-              <circle
-                cx="68"
-                cy="68"
-                r={radius}
-                fill="none"
-                stroke={strokeColor}
-                strokeWidth="12"
-                strokeLinecap="round"
-                strokeDasharray={circumference}
-                strokeDashoffset={offset}
-                className="transition-all duration-700 ease-out"
-              />
+              {hasData && (
+                <circle
+                  cx="68"
+                  cy="68"
+                  r={radius}
+                  fill="none"
+                  stroke={strokeColor}
+                  strokeWidth="12"
+                  strokeLinecap="round"
+                  strokeDasharray={circumference}
+                  strokeDashoffset={offset}
+                  className="transition-all duration-700 ease-out"
+                />
+              )}
             </svg>
 
             <div className="absolute inset-0 flex flex-col items-center justify-center">
               <span className="tabular-nums text-[34px] font-bold leading-none tracking-tight text-foreground">
-                {score}
+                {hasData ? score : "--"}
               </span>
               <span className="mt-1 text-[11px] font-medium text-muted-foreground">
-                de 100
+                {hasData ? "de 100" : "score"}
               </span>
             </div>
           </div>
@@ -110,22 +122,28 @@ export function HealthScoreCard() {
               </div>
             </div>
 
-            <div className="text-[12.5px] text-muted-foreground leading-snug">
-              Taxa de poupança:{" "}
-              <strong className="tabular-nums font-semibold text-foreground">
-                {savingsRatePct.toFixed(1).replace(".", ",")}%
-              </strong>
-              <br />
-              Saldo líquido:{" "}
-              <strong
-                className={cn(
-                  "tabular-nums font-semibold",
-                  netBalance < 0 ? "text-expense" : "text-income"
-                )}
-              >
-                {formatCurrency(netBalance, privacyMode)}
-              </strong>
-            </div>
+            {hasData ? (
+              <div className="text-[12.5px] text-muted-foreground leading-snug">
+                Taxa de poupança:{" "}
+                <strong className="tabular-nums font-semibold text-foreground">
+                  {savingsRatePct.toFixed(1).replace(".", ",")}%
+                </strong>
+                <br />
+                Saldo líquido:{" "}
+                <strong
+                  className={cn(
+                    "tabular-nums font-semibold",
+                    netBalance < 0 ? "text-expense" : "text-income"
+                  )}
+                >
+                  {formatCurrency(netBalance, privacyMode)}
+                </strong>
+              </div>
+            ) : (
+              <p className="text-[12px] text-muted-foreground leading-snug">
+                Adicione receitas e despesas para calcular seu score financeiro.
+              </p>
+            )}
           </div>
         </div>
 
@@ -140,7 +158,7 @@ export function HealthScoreCard() {
                 {f.label}
               </span>
               <span className="tabular-nums text-[12px] font-semibold text-foreground shrink-0 ml-1">
-                {f.value}/{f.max}
+                {hasData ? `${f.value}/${f.max}` : `--/${f.max}`}
               </span>
             </div>
           ))}

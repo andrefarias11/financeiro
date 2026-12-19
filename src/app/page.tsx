@@ -12,8 +12,9 @@ import { cn } from "@/lib/utils";
 export default function DashboardPage() {
   const { isReady, advisorReport } = useFinance();
 
-  const scoreTone =
-    advisorReport.score >= 80
+  const scoreTone = !advisorReport.hasData
+    ? "text-muted-foreground bg-muted"
+    : advisorReport.score >= 80
       ? "text-income bg-income-soft"
       : advisorReport.score >= 60
         ? "text-info bg-info-soft"
@@ -47,10 +48,14 @@ export default function DashboardPage() {
                 </span>
                 <div className="min-w-0">
                   <p className="text-[13.5px] font-semibold text-foreground truncate">
-                    Saúde financeira: {advisorReport.scoreLabel}
+                    {advisorReport.hasData
+                      ? `Saúde financeira: ${advisorReport.scoreLabel}`
+                      : "Consultor financeiro"}
                   </p>
                   <p className="text-[11.5px] text-muted-foreground truncate">
-                    50/30/20, projeção e limites
+                    {advisorReport.hasData
+                      ? "50/30/20, projeção e limites"
+                      : "Adicione lançamentos para ver o score"}
                   </p>
                 </div>
               </div>
@@ -61,7 +66,7 @@ export default function DashboardPage() {
                     scoreTone
                   )}
                 >
-                  {advisorReport.score}
+                  {advisorReport.hasData ? advisorReport.score : "--"}
                 </span>
                 <ChevronRight className="h-4 w-4 text-muted-foreground" />
               </div>

@@ -35,16 +35,19 @@ const PAYMENT_METHODS: { value: PaymentMethod; label: string }[] = [
   { value: "cash", label: "Dinheiro" },
 ];
 
-function getDefaultDateForMonth(monthKey: string): string {
-  // Default to Dec 19 when viewing current demo month, else 1st or 15th
-  if (monthKey === "2026-12") return "2026-12-19";
-  return `${monthKey}-15`;
+function getDefaultDateForMonth(
+  monthKey: string,
+  todayDateStr: string
+): string {
+  if (todayDateStr.startsWith(monthKey)) return todayDateStr;
+  return `${monthKey}-01`;
 }
 
 interface FormBodyProps {
   editing: Transaction | null;
   initialType: TransactionType;
   selectedMonth: string;
+  todayDateStr: string;
   onClose: () => void;
 }
 
@@ -52,6 +55,7 @@ function TransactionFormBody({
   editing,
   initialType,
   selectedMonth,
+  todayDateStr,
   onClose,
 }: FormBodyProps) {
   const { categories, saveTransaction, deleteTransaction } = useFinance();
@@ -70,7 +74,7 @@ function TransactionFormBody({
     );
   });
   const [date, setDate] = useState<string>(
-    editing?.date ?? getDefaultDateForMonth(selectedMonth)
+    editing?.date ?? getDefaultDateForMonth(selectedMonth, todayDateStr)
   );
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(
     editing?.paymentMethod ?? "pix"
@@ -430,7 +434,8 @@ function TransactionFormBody({
 }
 
 export function TransactionDrawer() {
-  const { drawerState, closeTransactionDrawer, selectedMonth } = useFinance();
+  const { drawerState, closeTransactionDrawer, selectedMonth, todayDateStr } =
+    useFinance();
   const isEditing = Boolean(drawerState.editing);
 
   return (
@@ -470,6 +475,7 @@ export function TransactionDrawer() {
               editing={drawerState.editing}
               initialType={drawerState.defaultType}
               selectedMonth={selectedMonth}
+              todayDateStr={todayDateStr}
               onClose={closeTransactionDrawer}
             />
           )}

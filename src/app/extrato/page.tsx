@@ -22,8 +22,6 @@ import { useFinance } from "@/context/finance-context";
 import { cn, formatCurrency, formatGroupDateHeader } from "@/lib/utils";
 import type { Transaction } from "@/types/finance";
 
-const TODAY_REF_DATE = "2026-12-19";
-
 export default function ExtratoPage() {
   const {
     isReady,
@@ -32,6 +30,7 @@ export default function ExtratoPage() {
     categoryMap,
     privacyMode,
     openTransactionDrawer,
+    todayDateStr,
   } = useFinance();
 
   const [searchQuery, setSearchQuery] = useState("");
@@ -286,7 +285,7 @@ export default function ExtratoPage() {
             {grouped.map(([dateKey, items]) => (
               <div key={dateKey} className="flex flex-col gap-1.5">
                 <h2 className="px-1 text-[12px] font-semibold text-muted-foreground">
-                  {formatGroupDateHeader(dateKey, TODAY_REF_DATE)}
+                  {formatGroupDateHeader(dateKey, todayDateStr)}
                 </h2>
                 <Card className="overflow-hidden">
                   {items.map((tx, idx) => (

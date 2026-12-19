@@ -94,6 +94,7 @@ export interface ScoreBreakdown {
 
 export interface AdvisorReport {
   monthKey: string;
+  hasData: boolean;
   totalIncome: number;
   totalExpenses: number;
   /** Operational spending excluding investments/savings bucket */
@@ -112,7 +113,7 @@ export interface AdvisorReport {
   pendingIncome: number;
   pendingCount: number;
   score: number;
-  scoreLabel: "Excelente" | "Saudável" | "Atenção" | "Crítico";
+  scoreLabel: "Excelente" | "Saudável" | "Atenção" | "Crítico" | "Sem dados";
   scoreBreakdown: ScoreBreakdown;
   rule503020: Rule503020Item[];
   categoryBudgets: CategoryBudgetStatus[];

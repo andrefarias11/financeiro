@@ -1,4 +1,4 @@
-import { createSeedSnapshot } from "@/lib/seed";
+import { createInitialSnapshot, isLegacyDemoSeedData } from "@/lib/seed";
 import type {
   BackupPayload,
   BudgetGoal,
@@ -9,6 +9,7 @@ import type {
 import type { IFinanceRepository } from "./types";
 
 const STORAGE_KEY = "pulso-finance-v1";
+const CLEAN_FLAG_KEY = "pulso-clean-start-v2";
 
 export class LocalStorageFinanceRepository implements IFinanceRepository {
   readonly storageKind = "localstorage" as const;
@@ -25,16 +26,28 @@ export class LocalStorageFinanceRepository implements IFinanceRepository {
 
   private write(snapshot: FinanceSnapshot): void {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
+    window.localStorage.setItem(CLEAN_FLAG_KEY, "1");
   }
 
   async initialize(): Promise<void> {
-    if (!this.read()) {
-      this.write(createSeedSnapshot());
+    const existing = this.read();
+    if (!existing) {
+      this.write(createInitialSnapshot());
+      return;
+    }
+
+    const migrated = window.localStorage.getItem(CLEAN_FLAG_KEY) === "1";
+    if (!migrated) {
+      if (isLegacyDemoSeedData(existing.transactions ?? [])) {
+        this.write(createInitialSnapshot());
+      } else {
+        window.localStorage.setItem(CLEAN_FLAG_KEY, "1");
+      }
     }
   }
 
   async getSnapshot(): Promise<FinanceSnapshot> {
-    const snapshot = this.read() ?? createSeedSnapshot();
+    const snapshot = this.read() ?? createInitialSnapshot();
     return {
       categories: snapshot.categories ?? [],
       transactions: [...(snapshot.transactions ?? [])].sort((a, b) =>
@@ -112,9 +125,9 @@ export class LocalStorageFinanceRepository implements IFinanceRepository {
     this.write(payload.data);
   }
 
-  async resetToSeed(): Promise<FinanceSnapshot> {
-    const seed = createSeedSnapshot();
-    this.write(seed);
-    return seed;
+  async clearAllData(): Promise<FinanceSnapshot> {
+    const clean = createInitialSnapshot();
+    this.write(clean);
+    return clean;
   }
 }

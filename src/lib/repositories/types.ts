@@ -18,5 +18,5 @@ export interface IFinanceRepository {
   deleteBudgetGoal(categoryId: string): Promise<void>;
   exportBackup(): Promise<BackupPayload>;
   importBackup(payload: BackupPayload): Promise<void>;
-  resetToSeed(): Promise<FinanceSnapshot>;
+  clearAllData(): Promise<FinanceSnapshot>;
 }

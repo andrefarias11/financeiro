@@ -228,8 +228,9 @@ export function computeAdvisorReport({
       )
     : 0;
 
-  const scoreLabel: AdvisorReport["scoreLabel"] =
-    score >= 80
+  const scoreLabel: AdvisorReport["scoreLabel"] = !hasData
+    ? "Sem dados"
+    : score >= 80
       ? "Excelente"
       : score >= 60
         ? "Saudável"
@@ -419,6 +420,7 @@ export function computeAdvisorReport({
 
   return {
     monthKey,
+    hasData,
     totalIncome,
     totalExpenses,
     lifestyleExpenses,
